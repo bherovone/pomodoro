@@ -1,97 +1,1120 @@
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>coder-app-name</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>पोमोडोरो फोकस टाइमर</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-      /* 内联样式确保主题色立即生效，避免闪烁 */
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-      }
-      html.light,
-      html.light body {
-        background-color: #ffffff !important;
-        color: #000000;
-      }
-      html.dark,
-      html.dark body {
-        background-color: #1a1a1a !important;
-        color: #ffffff;
-      }
-    </style>
-    <script>
-      // 在 React 加载前立即设置主题，避免闪烁
-      (function () {
-        const isInIframe = window.self !== window.top;
-
-        function applyThemeToDOM(theme) {
-          document.documentElement.classList.remove("light", "dark");
-          document.documentElement.classList.add(theme);
-          document.documentElement.setAttribute("data-theme", theme);
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
-        if (isInIframe) {
-          // 监听父窗口主动推送的主题消息
-          window.addEventListener("message", function (event) {
-            if (event.data && typeof event.data.theme === "string") {
-              const theme = event.data.theme;
-              if (theme === "light" || theme === "dark") {
-                applyThemeToDOM(theme);
-              }
+        :root {
+            --focus-color: #e8f5e9;
+            --focus-accent: #4caf50;
+            --short-break-color: #e3f2fd;
+            --short-break-accent: #2196f3;
+            --long-break-color: #fff3e0;
+            --long-break-accent: #ff9800;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-primary: #2d3436;
+            --text-secondary: #636e72;
+            --shadow: 0 4px 20px rgba(0,0,0,0.06);
+            --shadow-hover: 0 8px 30px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            transition: background 0.5s ease;
+        }
+
+        body.focus-mode {
+            background: var(--focus-color);
+        }
+
+        body.short-break-mode {
+            background: var(--short-break-color);
+        }
+
+        body.long-break-mode {
+            background: var(--long-break-color);
+        }
+
+        .container {
+            max-width: 480px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.3rem;
+        }
+
+        header p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        /* Mode Tabs */
+        .mode-tabs {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--card-bg);
+            padding: 0.5rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        .mode-tab {
+            flex: 1;
+            padding: 0.75rem 0.5rem;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: transparent;
+            color: var(--text-secondary);
+        }
+
+        .mode-tab.active {
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .mode-tab.active.focus {
+            background: var(--focus-accent);
+        }
+
+        .mode-tab.active.short-break {
+            background: var(--short-break-accent);
+        }
+
+        .mode-tab.active.long-break {
+            background: var(--long-break-accent);
+        }
+
+        .mode-tab:hover:not(.active) {
+            background: #f0f0f0;
+        }
+
+        /* Timer Card */
+        .timer-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            box-shadow: var(--shadow);
+            text-align: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .timer-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            transition: background 0.3s ease;
+        }
+
+        .timer-card.focus::before {
+            background: var(--focus-accent);
+        }
+
+        .timer-card.short-break::before {
+            background: var(--short-break-accent);
+        }
+
+        .timer-card.long-break::before {
+            background: var(--long-break-accent);
+        }
+
+        .timer-display {
+            font-size: 5rem;
+            font-weight: 700;
+            letter-spacing: -2px;
+            margin: 1rem 0;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        .timer-label {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+        }
+
+        /* Progress Ring */
+        .progress-container {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin: 0 auto 1.5rem;
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-bg {
+            fill: none;
+            stroke: #f0f0f0;
+            stroke-width: 8;
+        }
+
+        .progress-ring-fill {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear, stroke 0.3s ease;
+        }
+
+        .progress-ring-fill.focus {
+            stroke: var(--focus-accent);
+        }
+
+        .progress-ring-fill.short-break {
+            stroke: var(--short-break-accent);
+        }
+
+        .progress-ring-fill.long-break {
+            stroke: var(--long-break-accent);
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .timer-text .time {
+            font-size: 3.2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .timer-text .session-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            padding: 1rem 2.5rem;
+            color: white;
+            font-size: 1.1rem;
+        }
+
+        .btn-primary.focus {
+            background: var(--focus-accent);
+        }
+
+        .btn-primary.short-break {
+            background: var(--short-break-accent);
+        }
+
+        .btn-primary.long-break {
+            background: var(--long-break-accent);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            padding: 0.75rem 1rem;
+            background: #f5f5f5;
+            color: var(--text-secondary);
+            border-radius: 12px;
+        }
+
+        .btn-secondary:hover {
+            background: #e8e8e8;
+        }
+
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            background: #f5f5f5;
+            color: var(--text-secondary);
+            border-radius: 12px;
+        }
+
+        .btn-icon:hover {
+            background: #e8e8e8;
+        }
+
+        /* Stats Card */
+        .stats-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+        }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .stats-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .stats-date {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background: #f5f5f5;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem 0.5rem;
+            background: #fafafa;
+            border-radius: 14px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.3rem;
+        }
+
+        /* Pomodoro indicators */
+        .pomodoro-dots {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            transition: background 0.3s ease;
+        }
+
+        .dot.completed {
+            background: var(--focus-accent);
+        }
+
+        .dot.current {
+            background: var(--focus-accent);
+            opacity: 0.5;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* Settings */
+        .settings-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+        }
+
+        .settings-toggle {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 0.5rem 0;
+        }
+
+        .settings-toggle h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .settings-toggle .arrow {
+            transition: transform 0.3s ease;
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+        }
+
+        .settings-toggle .arrow.open {
+            transform: rotate(180deg);
+        }
+
+        .settings-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .settings-content.open {
+            max-height: 500px;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .setting-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .setting-input {
+            width: 80px;
+            padding: 0.5rem;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            text-align: center;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            transition: border-color 0.2s ease;
+        }
+
+        .setting-input:focus {
+            outline: none;
+            border-color: var(--focus-accent);
+        }
+
+        .setting-unit {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-left: 0.5rem;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Clear data button */
+        .clear-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: #fff5f5;
+            color: #e74c3c;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            transition: background 0.2s ease;
+        }
+
+        .clear-btn:hover {
+            background: #ffe0e0;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 1rem;
+            padding: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 400px) {
+            .timer-display {
+                font-size: 3.5rem;
             }
-          });
-        } else {
-          // 非 iframe 环境，使用默认 light 主题
-          applyThemeToDOM("light");
+
+            .progress-container {
+                width: 180px;
+                height: 180px;
+            }
+
+            .timer-text .time {
+                font-size: 2.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.5rem;
+            }
         }
-      })();
-    </script>
-      <script>
-      (function () {
-        if (window.self === window.top) return;
-        var reported = {};
-        window.addEventListener("error", function (event) {
-          // 资源加载失败的 error 事件没有 message，此处仅上报 JS 运行时错误
-          if (!event || !event.message) return;
-          var key =
-            event.message + "|" + (event.filename || "") + "|" + (event.lineno || 0);
-          if (reported[key]) return; // 相同错误只上报一次，避免渲染循环刷屏
-          reported[key] = true;
-          try {
-            window.parent.postMessage(
-              {
-                type: "sandbox-runtime-error",
-                payload: {
-                  message: String(event.message).slice(0, 500),
-                  filename: event.filename || "",
-                  lineno: event.lineno || 0,
-                  colno: event.colno || 0,
-                  stack:
-                    event.error && event.error.stack
-                      ? String(event.error.stack).slice(0, 2000)
-                      : ""
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--card-bg);
+            padding: 1rem 1.5rem;
+            border-radius: 14px;
+            box-shadow: var(--shadow-hover);
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .notification-body {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body class="focus-mode">
+    <div class="container">
+        <header>
+            <h1>🍅 पोमोडोरो फोकस</h1>
+            <p>ध्यान से काम करें, बेहतर परिणाम पाएं</p>
+        </header>
+
+        <!-- Mode Tabs -->
+        <div class="mode-tabs">
+            <button class="mode-tab focus active" onclick="switchMode('focus')">फोकस</button>
+            <button class="mode-tab short-break" onclick="switchMode('shortBreak')">छोटा विश्राम</button>
+            <button class="mode-tab long-break" onclick="switchMode('longBreak')">लंबा विश्राम</button>
+        </div>
+
+        <!-- Timer Card -->
+        <div class="timer-card focus" id="timerCard">
+            <div class="progress-container">
+                <svg class="progress-ring" width="220" height="220">
+                    <circle class="progress-ring-bg" cx="110" cy="110" r="100"/>
+                    <circle class="progress-ring-fill focus" id="progressRing" cx="110" cy="110" r="100"
+                        stroke-dasharray="628.32" stroke-dashoffset="0"/>
+                </svg>
+                <div class="timer-text">
+                    <div class="time" id="timerDisplay">25:00</div>
+                    <div class="session-label" id="sessionLabel">फोकस समय</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-icon" onclick="resetTimer()" title="रीसेट">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 1 3 6.7"/>
+                        <path d="M3 3v6h6"/>
+                    </svg>
+                </button>
+                <button class="btn btn-primary focus" id="startBtn" onclick="toggleTimer()">
+                    शुरू करें
+                </button>
+                <button class="btn btn-icon" onclick="skipTimer()" title="अगला">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 4 15 12 5 20 5 4"/>
+                        <line x1="19" y1="5" x2="19" y2="19"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="stats-card">
+            <div class="stats-header">
+                <h3>📊 आज के आंकड़े</h3>
+                <span class="stats-date" id="todayDate"></span>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="completedPomodoros">0</div>
+                    <div class="stat-label">पूर्ण पोमोडोरो</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalFocusTime">0</div>
+                    <div class="stat-label">कुल फोकस (मि.)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="currentStreak">0</div>
+                    <div class="stat-label">लगातार सत्र</div>
+                </div>
+            </div>
+            <div class="pomodoro-dots" id="pomodoroDots">
+                <div class="dot current"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="settings-card">
+            <div class="settings-toggle" onclick="toggleSettings()">
+                <h3>⚙️ सेटिंग्स</h3>
+                <span class="arrow" id="settingsArrow">▼</span>
+            </div>
+            <div class="settings-content" id="settingsContent">
+                <div class="setting-item">
+                    <span class="setting-label">फोकस अवधि</span>
+                    <div class="setting-row">
+                        <input type="number" class="setting-input" id="focusDuration" value="25" min="1" max="120" onchange="updateDuration('focus')">
+                        <span class="setting-unit">मिनट</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span class="setting-label">छोटा विश्राम</span>
+                    <div class="setting-row">
+                        <input type="number" class="setting-input" id="shortBreakDuration" value="5" min="1" max="30" onchange="updateDuration('shortBreak')">
+                        <span class="setting-unit">मिनट</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span class="setting-label">लंबा विश्राम</span>
+                    <div class="setting-row">
+                        <input type="number" class="setting-input" id="longBreakDuration" value="15" min="1" max="60" onchange="updateDuration('longBreak')">
+                        <span class="setting-unit">मिनट</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span class="setting-label">लंबे विश्राम से पहले सत्र</span>
+                    <div class="setting-row">
+                        <input type="number" class="setting-input" id="sessionsBeforeLong" value="4" min="2" max="8" onchange="updateSettings()">
+                        <span class="setting-unit">सत्र</span>
+                    </div>
+                </div>
+                <button class="clear-btn" onclick="clearAllData()">🗑️ सभी डेटा साफ करें</button>
+            </div>
+        </div>
+
+        <footer>
+            <p>🍅 पोमोडोरो तकनीक — समय प्रबंधन का सर्वोत्तम तरीका</p>
+        </footer>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <div class="notification-title" id="notifTitle"></div>
+        <div class="notification-body" id="notifBody"></div>
+    </div>
+
+    <!-- Audio for timer completion -->
+    <audio id="alarmSound" preload="auto">
+        <source src="data:audio/wav;base64,UklGNO9vBXVWQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQo=" type="audio/wav">
+    </audio>
+
+    <script>
+        // State
+        let state = {
+            mode: 'focus', // 'focus', 'shortBreak', 'longBreak'
+            isRunning: false,
+            timeRemaining: 25 * 60, // in seconds
+            totalTime: 25 * 60,
+            interval: null,
+            completedPomodoros: 0,
+            currentSession: 0, // 0-3, after 4 goes to long break
+            todayStats: {
+                date: new Date().toDateString(),
+                pomodoros: 0,
+                focusMinutes: 0,
+                streak: 0
+            }
+        };
+
+        // Settings
+        let settings = {
+            focusDuration: 25,
+            shortBreakDuration: 5,
+            longBreakDuration: 15,
+            sessionsBeforeLong: 4
+        };
+
+        // Initialize
+        function init() {
+            loadData();
+            updateDisplay();
+            updateStats();
+            updateDate();
+            updateDots();
+            updateModeUI();
+
+            // Check if date changed
+            if (state.todayStats.date !== new Date().toDateString()) {
+                state.todayStats = {
+                    date: new Date().toDateString(),
+                    pomodoros: 0,
+                    focusMinutes: 0,
+                    streak: 0
+                };
+                saveData();
+                updateStats();
+                updateDate();
+            }
+        }
+
+        // Timer Functions
+        function toggleTimer() {
+            if (state.isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            state.isRunning = true;
+            document.getElementById('startBtn').innerHTML = 'रोकें';
+            
+            state.interval = setInterval(() => {
+                state.timeRemaining--;
+                
+                if (state.timeRemaining <= 0) {
+                    completeTimer();
+                    return;
                 }
-              },
-              "*"
-            );
-          } catch (e) {
-            /* 上报失败不影响页面运行 */
-          }
-        });
-      })();
+                
+                updateDisplay();
+                updateProgress();
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            state.isRunning = false;
+            clearInterval(state.interval);
+            document.getElementById('startBtn').innerHTML = 'जारी रखें';
+        }
+
+        function resetTimer() {
+            state.isRunning = false;
+            clearInterval(state.interval);
+            state.timeRemaining = state.totalTime;
+            document.getElementById('startBtn').innerHTML = 'शुरू करें';
+            updateDisplay();
+            updateProgress();
+        }
+
+        function skipTimer() {
+            completeTimer();
+        }
+
+        function completeTimer() {
+            clearInterval(state.interval);
+            state.isRunning = false;
+            document.getElementById('startBtn').innerHTML = 'शुरू करें';
+
+            // Play sound
+            playAlarm();
+
+            if (state.mode === 'focus') {
+                // Completed a focus session
+                state.completedPomodoros++;
+                state.currentSession++;
+                state.todayStats.pomodoros++;
+                state.todayStats.focusMinutes += settings.focusDuration;
+                state.todayStats.streak++;
+                
+                showNotification('🎉 सत्र पूर्ण!', `बहुत बढ़िया! आपने ${settings.focusDuration} मिनट फोकस किया।`);
+                
+                // Determine next mode
+                if (state.currentSession >= settings.sessionsBeforeLong) {
+                    state.currentSession = 0;
+                    switchMode('longBreak');
+                } else {
+                    switchMode('shortBreak');
+                }
+            } else {
+                // Break completed
+                showNotification('☕ विश्राम समाप्त!', 'वापस काम पर लौटें!');
+                switchMode('focus');
+            }
+
+            saveData();
+            updateStats();
+            updateDots();
+        }
+
+        function switchMode(mode) {
+            state.mode = mode;
+            state.isRunning = false;
+            clearInterval(state.interval);
+            document.getElementById('startBtn').innerHTML = 'शुरू करें';
+
+            switch (mode) {
+                case 'focus':
+                    state.totalTime = settings.focusDuration * 60;
+                    break;
+                case 'shortBreak':
+                    state.totalTime = settings.shortBreakDuration * 60;
+                    break;
+                case 'longBreak':
+                    state.totalTime = settings.longBreakDuration * 60;
+                    break;
+            }
+
+            state.timeRemaining = state.totalTime;
+            updateModeUI();
+            updateDisplay();
+            updateProgress();
+        }
+
+        function updateModeUI() {
+            const body = document.body;
+            const timerCard = document.getElementById('timerCard');
+            const progressRing = document.getElementById('progressRing');
+            const startBtn = document.getElementById('startBtn');
+            const sessionLabel = document.getElementById('sessionLabel');
+            const tabs = document.querySelectorAll('.mode-tab');
+
+            // Remove all mode classes
+            body.classList.remove('focus-mode', 'short-break-mode', 'long-break-mode');
+            timerCard.classList.remove('focus', 'short-break', 'long-break');
+            progressRing.classList.remove('focus', 'short-break', 'long-break');
+            startBtn.classList.remove('focus', 'short-break', 'long-break');
+            tabs.forEach(t => t.classList.remove('active'));
+
+            switch (state.mode) {
+                case 'focus':
+                    body.classList.add('focus-mode');
+                    timerCard.classList.add('focus');
+                    progressRing.classList.add('focus');
+                    startBtn.classList.add('focus');
+                    document.querySelector('.mode-tab.focus').classList.add('active');
+                    sessionLabel.textContent = 'फोकस समय';
+                    break;
+                case 'shortBreak':
+                    body.classList.add('short-break-mode');
+                    timerCard.classList.add('short-break');
+                    progressRing.classList.add('short-break');
+                    startBtn.classList.add('short-break');
+                    document.querySelector('.mode-tab.short-break').classList.add('active');
+                    sessionLabel.textContent = 'छोटा विश्राम';
+                    break;
+                case 'longBreak':
+                    body.classList.add('long-break-mode');
+                    timerCard.classList.add('long-break');
+                    progressRing.classList.add('long-break');
+                    startBtn.classList.add('long-break');
+                    document.querySelector('.mode-tab.long-break').classList.add('active');
+                    sessionLabel.textContent = 'लंबा विश्राम';
+                    break;
+            }
+        }
+
+        function updateDisplay() {
+            const minutes = Math.floor(state.timeRemaining / 60);
+            const seconds = state.timeRemaining % 60;
+            const display = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            document.getElementById('timerDisplay').textContent = display;
+            document.title = `${display} - पोमोडोरो फोकस`;
+        }
+
+        function updateProgress() {
+            const progress = 1 - (state.timeRemaining / state.totalTime);
+            const circumference = 2 * Math.PI * 100; // r=100
+            const offset = circumference * (1 - progress);
+            document.getElementById('progressRing').style.strokeDashoffset = offset;
+        }
+
+        function updateStats() {
+            document.getElementById('completedPomodoros').textContent = state.todayStats.pomodoros;
+            document.getElementById('totalFocusTime').textContent = state.todayStats.focusMinutes;
+            document.getElementById('currentStreak').textContent = state.todayStats.streak;
+        }
+
+        function updateDate() {
+            const options = { weekday: 'short', day: 'numeric', month: 'short' };
+            const dateStr = new Date().toLocaleDateString('hi-IN', options);
+            document.getElementById('todayDate').textContent = dateStr;
+        }
+
+        function updateDots() {
+            const dotsContainer = document.getElementById('pomodoroDots');
+            dotsContainer.innerHTML = '';
+            
+            for (let i = 0; i < settings.sessionsBeforeLong; i++) {
+                const dot = document.createElement('div');
+                dot.classList.add('dot');
+                if (i < state.currentSession) {
+                    dot.classList.add('completed');
+                } else if (i === state.currentSession && state.mode === 'focus') {
+                    dot.classList.add('current');
+                }
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        // Settings
+        function toggleSettings() {
+            const content = document.getElementById('settingsContent');
+            const arrow = document.getElementById('settingsArrow');
+            content.classList.toggle('open');
+            arrow.classList.toggle('open');
+        }
+
+        function updateDuration(type) {
+            switch (type) {
+                case 'focus':
+                    settings.focusDuration = parseInt(document.getElementById('focusDuration').value) || 25;
+                    if (state.mode === 'focus' && !state.isRunning) {
+                        state.totalTime = settings.focusDuration * 60;
+                        state.timeRemaining = state.totalTime;
+                        updateDisplay();
+                        updateProgress();
+                    }
+                    break;
+                case 'shortBreak':
+                    settings.shortBreakDuration = parseInt(document.getElementById('shortBreakDuration').value) || 5;
+                    if (state.mode === 'shortBreak' && !state.isRunning) {
+                        state.totalTime = settings.shortBreakDuration * 60;
+                        state.timeRemaining = state.totalTime;
+                        updateDisplay();
+                        updateProgress();
+                    }
+                    break;
+                case 'longBreak':
+                    settings.longBreakDuration = parseInt(document.getElementById('longBreakDuration').value) || 15;
+                    if (state.mode === 'longBreak' && !state.isRunning) {
+                        state.totalTime = settings.longBreakDuration * 60;
+                        state.timeRemaining = state.totalTime;
+                        updateDisplay();
+                        updateProgress();
+                    }
+                    break;
+            }
+            saveData();
+        }
+
+        function updateSettings() {
+            settings.sessionsBeforeLong = parseInt(document.getElementById('sessionsBeforeLong').value) || 4;
+            saveData();
+            updateDots();
+        }
+
+        // Notifications
+        function showNotification(title, body) {
+            const notif = document.getElementById('notification');
+            document.getElementById('notifTitle').textContent = title;
+            document.getElementById('notifBody').textContent = body;
+            notif.classList.add('show');
+            
+            setTimeout(() => {
+                notif.classList.remove('show');
+            }, 4000);
+
+            // Browser notification
+            if (Notification.permission === 'granted') {
+                new Notification(title, { body: body });
+            }
+        }
+
+        // Sound
+        function playAlarm() {
+            // Generate a simple beep using Web Audio API
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.5);
+
+                // Second beep
+                setTimeout(() => {
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+                    osc2.frequency.value = 1000;
+                    osc2.type = 'sine';
+                    gain2.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                    osc2.start(audioCtx.currentTime);
+                    osc2.stop(audioCtx.currentTime + 0.5);
+                }, 600);
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+        }
+
+        // LocalStorage
+        function saveData() {
+            const data = {
+                settings: settings,
+                todayStats: state.todayStats,
+                completedPomodoros: state.completedPomodoros,
+                currentSession: state.currentSession
+            };
+            localStorage.setItem('pomodoroData', JSON.stringify(data));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('pomodoroData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                
+                if (data.settings) {
+                    settings = { ...settings, ...data.settings };
+                    document.getElementById('focusDuration').value = settings.focusDuration;
+                    document.getElementById('shortBreakDuration').value = settings.shortBreakDuration;
+                    document.getElementById('longBreakDuration').value = settings.longBreakDuration;
+                    document.getElementById('sessionsBeforeLong').value = settings.sessionsBeforeLong;
+                }
+                
+                if (data.todayStats) {
+                    // Check if it's a new day
+                    if (data.todayStats.date === new Date().toDateString()) {
+                        state.todayStats = data.todayStats;
+                    } else {
+                        state.todayStats = {
+                            date: new Date().toDateString(),
+                            pomodoros: 0,
+                            focusMinutes: 0,
+                            streak: 0
+                        };
+                    }
+                }
+
+                if (data.completedPomodoros !== undefined) {
+                    state.completedPomodoros = data.completedPomodoros;
+                }
+                if (data.currentSession !== undefined) {
+                    state.currentSession = data.currentSession;
+                }
+
+                // Set initial time based on settings
+                state.totalTime = settings.focusDuration * 60;
+                state.timeRemaining = state.totalTime;
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('क्या आप वाकई सभी डेटा साफ करना चाहते हैं?')) {
+                localStorage.removeItem('pomodoroData');
+                state.todayStats = {
+                    date: new Date().toDateString(),
+                    pomodoros: 0,
+                    focusMinutes: 0,
+                    streak: 0
+                };
+                state.completedPomodoros = 0;
+                state.currentSession = 0;
+                settings = {
+                    focusDuration: 25,
+                    shortBreakDuration: 5,
+                    longBreakDuration: 15,
+                    sessionsBeforeLong: 4
+                };
+                document.getElementById('focusDuration').value = 25;
+                document.getElementById('shortBreakDuration').value = 5;
+                document.getElementById('longBreakDuration').value = 15;
+                document.getElementById('sessionsBeforeLong').value = 4;
+                switchMode('focus');
+                updateStats();
+                updateDots();
+                showNotification('✅ साफ हो गया', 'सभी डेटा सफलतापूर्वक साफ कर दिया गया।');
+            }
+        }
+
+        // Request notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Initialize app
+        init();
     </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+</body>
 </html>
